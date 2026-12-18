@@ -24,6 +24,8 @@ Attendly is a college attendance manager built with HTML5, CSS3, vanilla JavaScr
    | `DB_NAME` | No | Database name; defaults to `student_attendance` |
    | `DB_USER` | No | PostgreSQL role; defaults to `postgres` |
    | `DB_PASSWORD` | Depends on PostgreSQL auth | Password for that role; leave empty only if the server is configured to allow it |
+   | `DATABASE_URL` | Recommended in production | PostgreSQL connection URL; takes precedence over discrete `DB_*` settings |
+   | `DB_SSL` | No | `true` or `false`; defaults to TLS in production and no TLS in development |
    | `SESSION_SECRET` | Yes | Random value of at least 32 characters for signing sessions; the server refuses to start without it |
    | `ADMIN_PASSWORD` | Once, for admin creation | Initial/reset password; at least 12 characters |
    | `NODE_ENV` | No | Use `production` when deploying |
@@ -161,3 +163,37 @@ On PowerShell, a health check can be run with `Invoke-RestMethod http://localhos
 - Set `NODE_ENV=production` and a strong `SESSION_SECRET`. Every app startup requires a secret of at least 32 characters; production also enables secure cookies.
 - Use HTTPS and a least-privilege database role. Keep `.env` private.
 - Student deletion intentionally cascades to that student's attendance history. Back up PostgreSQL regularly.
+
+## Render deployment configuration
+
+Create a Render **Web Service** from the GitHub repository and a Render PostgreSQL database in the same region. Use these service commands:
+
+| Render setting | Value |
+| --- | --- |
+| Build Command | `npm ci` |
+| Start Command | `npm start` |
+
+Set these environment variables in the Render dashboard; do not copy local `.env` credentials to Render:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | Render PostgreSQL **Internal Database URL** |
+| `SESSION_SECRET` | A newly generated random secret of at least 32 characters |
+| `DB_SSL` | `true` (production also defaults to TLS if this is omitted) |
+| `APP_TIMEZONE` | Optional; defaults to `Asia/Kolkata` |
+| `PORT` | Supplied by Render; do not hard-code it |
+
+The app listens on `0.0.0.0` at Render's `PORT`. `DATABASE_URL` takes precedence over the local `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` settings. When a URL is unavailable, those five discrete settings can be supplied instead. Render's internal PostgreSQL connections may use self-signed TLS certificates, so the `pg` pool enables TLS with `rejectUnauthorized: false`; Render requires TLS for external database URLs as well. Use the database's internal URL and same region where possible.
+
+### Initialize a fresh Render database
+
+After attaching the Render PostgreSQL database and setting its `DATABASE_URL`, open the service's Render Shell and run this once:
+
+```sh
+npm run db:init
+```
+
+This command applies `database/schema.sql` inside a transaction. It creates missing tables/indexes, adds the `department` and `study_year` columns only when missing, and inserts five synthetic demo students only when their `DEMO-*` roll numbers are absent. It does not drop tables or replace existing rows. It is safe for a fresh database and idempotent for the schema elements above; do not use it as a substitute for a reviewed migration when future schema changes require data transformations. Database initialization is intentionally not part of the web service start command.
+
+To create the first administrator after initialization, set a fresh `ADMIN_PASSWORD` (at least 12 characters) in Render's environment, run `npm run create-admin -- admin` once in Render Shell, and then remove `ADMIN_PASSWORD` from the service environment. The script refuses to overwrite an existing admin username. Do not reuse local `.env` values for either production secret.

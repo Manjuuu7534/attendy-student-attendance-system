@@ -38,3 +38,15 @@ test('PostgreSQL schema has transactional setup and duplicate-prevention constra
   assert.match(schema, /ON CONFLICT \(roll_number\) DO NOTHING/);
   assert.doesNotMatch(schema, /AUTO_INCREMENT|ENGINE\s*=|\bMySQL\b/i);
 });
+
+test('PostgreSQL pool supports Render URL and production TLS with local discrete settings', () => {
+  const { buildPoolConfig } = require('../server/db');
+  const render = buildPoolConfig({ NODE_ENV: 'production', DATABASE_URL: 'postgres://render-host/example' });
+  assert.equal(render.connectionString, 'postgres://render-host/example');
+  assert.deepEqual(render.ssl, { rejectUnauthorized: false });
+  const local = buildPoolConfig({ NODE_ENV: 'development', DB_HOST: 'localhost', DB_PORT: '5433', DB_NAME: 'attendy', DB_USER: 'app', DB_PASSWORD: 'local-test' });
+  assert.deepEqual([local.host, local.port, local.database, local.user, local.password], ['localhost', 5433, 'attendy', 'app', 'local-test']);
+  assert.equal(local.ssl, false);
+  assert.equal(buildPoolConfig({ NODE_ENV: 'production', DB_SSL: 'false' }).ssl, false);
+  assert.throws(() => buildPoolConfig({ DB_SSL: 'sometimes' }), /DB_SSL/);
+});
