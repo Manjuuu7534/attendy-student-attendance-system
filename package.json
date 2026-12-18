@@ -1,0 +1,26 @@
+{
+  "name": "student-attendance-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Student attendance management with vanilla JavaScript, Express, and PostgreSQL",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "db:init": "node scripts/init-db.js",
+    "create-admin": "node scripts/create-admin.js",
+    "seed-attendance": "node scripts/seed-attendance.js",
+    "check": "node --check server/index.js && node --check server/app.js && node --check server/admin.js && node --check server/db.js && node --check server/middleware.js && node --check server/validation.js && node --check server/routes/auth.js && node --check server/routes/student-auth.js && node --check server/routes/student-accounts.js && node --check server/routes/student.js && node --check server/routes/students.js && node --check server/routes/attendance.js && node --check server/routes/reports.js && node --check server/routes/dashboard.js && node --check scripts/init-db.js && node --check scripts/create-admin.js && node --check scripts/seed-attendance.js && node --check frontend/assets/js/app.js && node --check frontend/assets/js/student.js && node --check frontend/assets/js/admin-accounts.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
+  }
+}
